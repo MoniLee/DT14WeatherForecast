@@ -1,0 +1,26 @@
+# Phân tích dữ liệu ERA5 và trực quan hóa khám phá trong notebook.
+numpy
+pandas
+matplotlib
+seaborn
+
+# Huấn luyện baseline và GRU/LSTM/Conv1D, chuẩn hóa và lưu mô hình/kết quả.
+scikit-learn
+tensorflow
+joblib
+
+# Dashboard tương tác và biểu đồ dự báo.
+plotly
+streamlit
+tzdata
+
+# Chạy notebook phân tích, huấn luyện và so sánh mô hình.
+jupyter
+ipykernel
+ipython
+
+# Tải dữ liệu lịch sử Open-Meteo ERA5, cache HTTP và thử lại khi lỗi mạng.
+openmeteo-requests
+requests-cache
+retry-requests
+requests
