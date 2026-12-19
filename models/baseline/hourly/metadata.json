@@ -1,0 +1,85 @@
+{
+  "frequency": "hourly",
+  "selected_model": "Linear Regression",
+  "selection_metric": "mean validation MAE in standardized target space",
+  "validation_scores": {
+    "Linear Regression": 0.1663944572210312,
+    "Random Forest": 0.24901755154132843
+  },
+  "best_random_forest_parameters": {
+    "n_estimators": 300,
+    "max_depth": null
+  },
+  "split_ranges": {
+    "train": [
+      "2000-01-01",
+      "2018-12-31"
+    ],
+    "validation": [
+      "2019-01-01",
+      "2022-12-31"
+    ],
+    "test": [
+      "2023-01-01",
+      "2026-11-30"
+    ]
+  },
+  "sample_counts": {
+    "train": 166488,
+    "validation": 35064,
+    "test": 34320
+  },
+  "feature_columns": [
+    "temperature_2m",
+    "relative_humidity_2m",
+    "dew_point_2m",
+    "pressure_msl",
+    "cloud_cover",
+    "wind_speed_10m",
+    "shortwave_radiation",
+    "rain_log1p",
+    "wind_dir_sin",
+    "wind_dir_cos",
+    "hour_sin",
+    "hour_cos",
+    "doy_sin",
+    "doy_cos"
+  ],
+  "target_columns": [
+    "temperature_2m",
+    "relative_humidity_2m",
+    "dew_point_2m",
+    "pressure_msl",
+    "cloud_cover",
+    "wind_speed_10m",
+    "shortwave_radiation",
+    "rain",
+    "wind_dir_sin",
+    "wind_dir_cos"
+  ],
+  "known_future_features": [
+    "hour_sin",
+    "hour_cos",
+    "doy_sin",
+    "doy_cos"
+  ],
+  "lookback": 72,
+  "forecast_horizon": 744,
+  "training_data_start": "2000-01-01",
+  "training_data_end": "2026-11-30 23:00:00",
+  "final_fit_seconds": 16.406482116002735,
+  "evaluation_fit_seconds": {
+    "Linear Regression": 11.875623408999672,
+    "Random Forest grid": 660.5281693980032
+  },
+  "scaler_fit": "train split for evaluation; full valid history for final model",
+  "forecast_start": "2026-12-01 00:00:00",
+  "forecast_end": "2026-12-31 23:00:00",
+  "timezone": "local ERA5 time (UTC+07:00)",
+  "versions": {
+    "python": "3.14.10",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit_learn": "1.10.0"
+  }
+}
