@@ -1,0 +1,83 @@
+{
+  "frequency": "daily",
+  "model": "GRU",
+  "architecture": "GRU encoder with direct multi-step dense output",
+  "split_ranges": {
+    "train": [
+      "2000-01-01",
+      "2018-12-31"
+    ],
+    "validation": [
+      "2019-01-01",
+      "2022-12-31"
+    ],
+    "test": [
+      "2023-01-01",
+      "2026-11-30"
+    ]
+  },
+  "sample_counts": {
+    "train_windows": 983,
+    "validation_origins": 47,
+    "test_origins": 46
+  },
+  "training_stride": 7,
+  "evaluation_origin_stride": 31,
+  "lookback": 30,
+  "forecast_horizon": 31,
+  "known_future_features": [
+    "daylight_duration",
+    "month_sin",
+    "month_cos",
+    "doy_sin",
+    "doy_cos"
+  ],
+  "feature_columns": [
+    "temperature_2m_mean",
+    "temperature_2m_max",
+    "temperature_2m_min",
+    "rain_sum",
+    "precipitation_hours",
+    "sunshine_duration",
+    "daylight_duration",
+    "shortwave_radiation_sum",
+    "wind_speed_10m_max",
+    "wind_dir_sin",
+    "wind_dir_cos",
+    "month_sin",
+    "month_cos",
+    "doy_sin",
+    "doy_cos"
+  ],
+  "target_columns": [
+    "temperature_2m_mean",
+    "temperature_2m_max",
+    "temperature_2m_min",
+    "rain_sum",
+    "precipitation_hours",
+    "sunshine_duration",
+    "shortwave_radiation_sum",
+    "wind_speed_10m_max",
+    "wind_dir_sin",
+    "wind_dir_cos"
+  ],
+  "best_epoch": 30,
+  "batch_size": 64,
+  "gru_units": 32,
+  "training_data_start": "2000-01-01",
+  "training_data_end": "2026-11-30 00:00:00",
+  "forecast_start": "2026-12-01 00:00:00",
+  "forecast_end": "2026-12-31 00:00:00",
+  "timezone": "local ERA5 time (UTC+07:00)",
+  "evaluation_scaler_fit": "train split",
+  "final_scaler_fit": "full history through 2026-11-30",
+  "evaluation_fit_seconds": 5.839506705000076,
+  "final_fit_seconds": 6.130490898000062,
+  "versions": {
+    "python": "3.14.10",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit_learn": "1.10.0",
+    "tensorflow": "2.22.0"
+  }
+}
