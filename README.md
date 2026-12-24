@@ -1,8 +1,6 @@
-# DT14 Weather Forecast
+#Weather Forecast
 
-## 1. Giới thiệu tổng quan dự án
-
-DT14 Weather Forecast là dự án phân tích và dự báo thời tiết tại Buôn Ma Thuột,
+Weather Forecast là dự án phân tích và dự báo thời tiết tại Buôn Ma Thuột,
 Việt Nam, sử dụng dữ liệu lịch sử ERA5 từ Open-Meteo. Dự án xử lý dữ liệu theo
 hai độ phân giải ngày và giờ, huấn luyện các mô hình dự báo chuỗi thời gian,
 đánh giá kết quả và cung cấp dashboard tương tác.
@@ -37,7 +35,6 @@ không tự tải dữ liệu mới hay huấn luyện lại mô hình khi mở 
 - Dashboard cho phép chọn độ phân giải, biến thời tiết và các mô hình có
   artifact phù hợp; hiển thị MAE, RMSE, R², dự báo ngắn hạn và toàn horizon.
 - Thời gian trên dashboard được hiển thị theo múi giờ Việt Nam (UTC+7).
-
 ## 4. Quy trình hoạt động của hệ thống
 
 1. **Thu thập:** `data/xuatDuLieuThoiTiet.py` gọi Open-Meteo Archive API cho
@@ -88,63 +85,111 @@ Trong `results/<model>/<daily|hourly>/`, các file thường gặp gồm
 `forecast_december_2026.csv`. Baseline còn có kết quả grid search và feature
 importance; mô hình deep learning có `training_history.csv`.
 
-## 6. Hướng dẫn cài đặt môi trường trên Windows
+## Có thể chạy trên môi trường
+Môi trường	Dashboard	Chạy đầy đủ pipeline
+Linux	Có	Có, nếu TensorFlow hỗ trợ Python/máy của bạn
+Windows (Python native)	Có	Dùng WSL2 cho TensorFlow
+Windows + WSL2 (Ubuntu)	Có	Có, nếu TensorFlow hỗ trợ Python/máy của bạn
 
-### Phương án khuyến nghị: WSL2 cho toàn bộ dự án
+## Yêu cầu
 
-TensorFlow có thể không cài được bằng pip trên Windows native tùy phiên bản.
-Để chạy đầy đủ phần huấn luyện GRU/LSTM/Conv1D, nên dùng WSL2 (Ubuntu).
+- Git và Python 3.
+- Kết nối Internet nếu cần tải lại dữ liệu hoặc cài thư viện.
+- Huấn luyện GRU, LSTM và Conv1D cần TensorFlow; hãy dùng phiên bản Python
+  được TensorFlow hỗ trợ trên hệ điều hành của bạn.
 
-Mở **PowerShell với quyền Administrator** để cài WSL2 nếu máy chưa có:
 
-```powershell
-wsl --install -d Ubuntu
-```
+## Hướng dẫn cài đặt môi trường
+## Linux
 
-Khởi động lại máy nếu Windows yêu cầu, mở Ubuntu từ Start Menu, rồi chuyển
-đến thư mục dự án. Nếu dự án nằm trên ổ C:, đường dẫn WSL thường có dạng:
-
-```bash
-cd /mnt/c/Users/<ten-nguoi-dung>/Downloads/DT14WeatherForecast
-```
-
-Tạo môi trường ảo và cài dependencies:
+Ví dụ bên dưới dành cho Ubuntu/Debian. Tại terminal:
 
 ```bash
-python3 --version
+sudo apt update
+sudo apt install -y git python3 python3-venv python3-pip
+git clone https://github.com/MoniLee/DT14WeatherForecast.git
+cd DT14WeatherForecast
+
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Nếu `python3 -m venv` báo thiếu `venv`, cài gói `python3-venv` bằng trình
-quản lý gói của Ubuntu rồi tạo lại môi trường. Mỗi lần mở terminal mới, kích
-hoạt lại môi trường bằng `source .venv/bin/activate`.
+Mỗi terminal mới cần kích hoạt lại môi trường bằng
+`source .venv/bin/activate`.
 
-### Chỉ chạy dashboard bằng Python native trên Windows
+## Windows
 
-Nếu chỉ cần xem các kết quả đã có, dashboard không nạp TensorFlow. Có thể cài
-các gói trực tiếp cần cho ứng dụng trong PowerShell:
+### Chỉ chạy dashboard (PowerShell)
+
+TensorFlow không cần thiết để xem các kết quả đã lưu. Mở PowerShell và chạy:
 
 ```powershell
-cd C:\duong-dan\toi\DT14WeatherForecast
+git clone https://github.com/MoniLee/DT14WeatherForecast.git
+Set-Location .\DT14WeatherForecast
+
 py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install streamlit pandas plotly tzdata
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install streamlit pandas plotly tzdata
 ```
 
-Nếu PowerShell chặn kích hoạt môi trường ảo, có thể mở một terminal PowerShell
-mới với chính sách phù hợp cho tài khoản hiện tại hoặc chạy Streamlit bằng
-đường dẫn `.\.venv\Scripts\python.exe -m streamlit` mà không cần activate.
+Chạy dashboard bằng:
 
-## 7. Tạo dữ liệu chuỗi thời gian
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
 
-Nếu muốn tải lại dữ liệu, cần có kết nối Internet và chạy script từ thư mục
-`data`, vì các file CSV được ghi vào thư mục làm việc hiện tại.
+Không cần kích hoạt môi trường ảo bằng `Activate.ps1`, do đó không cần thay đổi
+PowerShell execution policy.
 
-Trong WSL2:
+### Chạy đầy đủ trên Windows bằng WSL2
+
+Để huấn luyện GRU/LSTM/Conv1D, dùng Ubuntu trong WSL2 thay vì Python native
+trên Windows. Nếu chưa cài WSL2, mở PowerShell với quyền Administrator:
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+Khởi động lại nếu Windows yêu cầu, mở Ubuntu, rồi làm theo hướng dẫn
+[Linux](#linux) trong cửa sổ Ubuntu. Nên clone dự án vào thư mục Linux
+(`~/DT14WeatherForecast`) để có hiệu năng đọc/ghi tốt hơn.
+
+Nếu muốn dùng bản dự án nằm trên ổ Windows, có thể truy cập ổ C: trong WSL qua
+`/mnt/c/`; thay `<user>` bằng tên tài khoản Windows:
+
+```bash
+cd /mnt/c/Users/<user>/Desktop/DT14WeatherForecast
+```
+
+## Chạy dashboard
+
+Sau khi cài dependencies theo một trong các cách trên, chạy lệnh từ thư mục
+gốc của repository:
+
+```bash
+python -m streamlit run app.py
+```
+
+Trên Windows native, nếu chưa kích hoạt môi trường ảo, dùng:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Mở URL được in trong terminal, thường là <http://localhost:8501>. Dashboard
+đọc dữ liệu trong `data/` và các kết quả trong `results/`; nó không tự tải dữ
+liệu, huấn luyện mô hình hay tạo dự báo mới.
+
+## Tải lại dữ liệu (tùy chọn)
+
+Các file CSV đã có sẵn trong `data/`, nên có thể bỏ qua bước này nếu chỉ muốn
+xem dashboard hoặc huấn luyện trên dữ liệu hiện tại. Script cần Internet và
+ghi đè hai file CSV cùng tên.
+
+Chạy script từ thư mục `data/` để các CSV được ghi đúng vào thư mục dữ liệu.
+Trên Linux hoặc WSL2, chạy:
 
 ```bash
 cd data
@@ -152,7 +197,7 @@ python xuatDuLieuThoiTiet.py
 cd ..
 ```
 
-Trong PowerShell:
+Trên PowerShell, chạy từ thư mục gốc:
 
 ```powershell
 Set-Location .\data
@@ -160,27 +205,22 @@ python .\xuatDuLieuThoiTiet.py
 Set-Location ..
 ```
 
-Script gọi Open-Meteo Archive API, dùng cache và cơ chế retry, rồi tạo
-`DT14_ERA5_Daily.csv` và `DT14_ERA5_Hourly.csv`. Chạy script sẽ ghi lại các
-file cùng tên trong `data/`. Nếu chỉ chạy thử nghiệm bằng dữ liệu có sẵn thì
-có thể bỏ qua bước này.
+Script gọi Open-Meteo Archive API. Ngày bắt đầu/kết thúc, tọa độ và biến dữ
+liệu được cấu hình trong `data/xuatDuLieuThoiTiet.py`.
 
-## 8. Hướng dẫn chạy các mô hình và huấn luyện
+## Huấn luyện mô hình
 
-Các lệnh sau chạy từ thư mục gốc dự án, trong môi trường đã cài đủ thư viện.
-Tham số `--frequency` nhận `daily`, `hourly` hoặc `all`.
+Chạy từ thư mục gốc trong môi trường đã cài đủ thư viện bằng
+`python -m pip install -r requirements.txt`. Các tùy chọn `--frequency` gồm
+`daily`, `hourly` và `all`.
 
-### Baseline
+Baseline (Linear Regression và Random Forest):
 
 ```bash
 python -m src.baseline_models --frequency all
 ```
 
-Baseline so sánh Linear Regression và Random Forest; cấu hình Random Forest
-được chọn bằng validation. Mô hình cuối và các file kết quả được lưu trong
-`models/baseline/` và `results/baseline/`.
-
-### GRU, LSTM và Conv1D
+GRU, LSTM và Conv1D (cần TensorFlow):
 
 ```bash
 python -m src.gru_models --frequency all --epochs 30 --batch-size 32
@@ -188,27 +228,20 @@ python -m src.lstm_models --frequency all --epochs 30 --batch-size 32
 python -m src.conv1d_models --frequency all --epochs 30 --batch-size 32
 ```
 
-Để chạy một độ phân giải, thay `all` bằng `daily` hoặc `hourly`. Các lệnh
-chọn epoch tốt nhất dựa trên validation, lưu mô hình cuối, scaler, metadata,
-metrics và forecast. Số epoch và batch size có thể điều chỉnh.
+Để chạy riêng một độ phân giải, thay `all` bằng `daily` hoặc `hourly`. Các
+artifact hiện có được lưu dưới `models/` và `results/`; một lần chạy mới có
+thể dừng nếu kết quả tương ứng đã tồn tại. Chỉ thêm `--overwrite` khi muốn
+chạy lại và thay thế artifact đó.
 
-> Các thư mục hiện đã chứa artifact. Lệnh huấn luyện có thể dừng nếu kết quả
-> cho tần suất đó đã tồn tại. Chỉ thêm `--overwrite` khi thực sự muốn chạy lại
-> và thay thế artifact tương ứng, ví dụ:
->
-> ```bash
-> python -m src.baseline_models --frequency daily --overwrite
-> ```
+## Notebook
 
-### Chạy notebook
+Trong môi trường đã cài đầy đủ dependencies, chạy:
 
 ```bash
 jupyter lab
 ```
 
-Mở các notebook trong `notebooks/` theo thứ tự công việc: EDA/tiền xử lý,
-baseline, GRU/LSTM/Conv1D, rồi so sánh mô hình. Đặt kernel Jupyter là Python
-trong môi trường ảo vừa tạo.
+Mở notebook trong `notebooks/` bằng kernel Python của môi trường `.venv`.
 
 ## 9. Đánh giá mô hình
 
@@ -329,3 +362,7 @@ thời tiết và các mô hình đã chọn.
 | `matplotlib`, `seaborn` | EDA và biểu đồ trong notebook |
 | Plotly, Streamlit | Biểu đồ tương tác và dashboard |
 | Jupyter, IPython, `ipykernel` | Phân tích, thử nghiệm và chạy notebook |
+
+Forecast được lưu sẵn cho tháng 12/2026 trong
+`results/<model>/<daily|hourly>/forecast_december_2026.csv`. ERA5 là dữ liệu
+tái phân tích lịch sử, không phải dự báo thời tiết thời gian thực.
