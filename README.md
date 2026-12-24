@@ -111,13 +111,13 @@ git clone https://github.com/MoniLee/DT14WeatherForecast.git
 cd DT14WeatherForecast
 
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate.fish
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
 Mỗi terminal mới cần kích hoạt lại môi trường bằng
-`source .venv/bin/activate`.
+`source .venv/bin/activate.fish`.
 
 ## Windows
 

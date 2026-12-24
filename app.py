@@ -3,7 +3,6 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
 
@@ -17,20 +16,27 @@ VIETNAM_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 MODEL_CONFIG = {
     "Baseline": {
         "directory": RESULTS_DIR / "baseline",
-        "color": "#F4A62A",
+        "color": "#3271D7",
     },
     "LSTM": {
         "directory": RESULTS_DIR / "lstm",
-        "color": "#4A90E2",
+        "color": "#338276",
     },
     "GRU": {
         "directory": RESULTS_DIR / "gru",
-        "color": "#38A169",
+        "color": "#F4A62A",
     },
     "Conv1D": {
         "directory": RESULTS_DIR / "conv1d",
         "color": "#805AD5",
     },
+}
+
+MODEL_LABELS = {
+    "Baseline": "Mô hình cơ sở",
+    "LSTM": "LSTM",
+    "GRU": "GRU",
+    "Conv1D": "Conv1D",
 }
 
 # Chỉ các biến có trong artifact forecast tương ứng mới được đưa vào bộ chọn.
@@ -54,217 +60,30 @@ HOURLY_TARGETS = [
     "rain",
 ]
 
-COLORS = {
-    "navy": "#17233C",
-    "text": "#4A5568",
-    "muted": "#8A94A6",
-    "border": "#E8EDF4",
-    "soft": "#EEF5FD",
-    "blue": "#4A90E2",
+TARGET_LABELS = {
+    "temperature_2m_mean": "Nhiệt độ trung bình",
+    "temperature_2m_max": "Nhiệt độ cao nhất",
+    "temperature_2m_min": "Nhiệt độ thấp nhất",
+    "rain_sum": "Tổng lượng mưa",
+    "precipitation_hours": "Số giờ có mưa",
+    "wind_speed_10m_max": "Tốc độ gió tối đa",
+    "temperature_2m": "Nhiệt độ",
+    "relative_humidity_2m": "Độ ẩm tương đối",
+    "dew_point_2m": "Điểm sương",
+    "pressure_msl": "Áp suất mực nước biển",
+    "cloud_cover": "Mây che phủ",
+    "wind_speed_10m": "Tốc độ gió",
+    "shortwave_radiation": "Bức xạ mặt trời",
+    "rain": "Lượng mưa",
 }
-
 
 # Thiết lập khung rộng trước khi tạo bất kỳ phần tử giao diện nào.
 st.set_page_config(
-    page_title="DT14 Weather Forecast",
-    page_icon="",
+    page_title="DT14 — Dự báo thời tiết",
+    page_icon=":material/monitoring:",
     layout="wide",
     initial_sidebar_state="expanded",
 )
-
-# CSS tùy chỉnh giao diện; các màu được lấy từ COLORS để đồng nhất giữa các thẻ
-# và biểu đồ. CSS được nhúng để không cần thêm tệp giao diện riêng.
-st.markdown(
-    f"""
-    <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    html, body, [class*="css"] {{
-        font-family: 'Inter', sans-serif;
-    }}
-    .stApp {{
-        background: #C9DDF4;
-    }}
-    [data-testid="stSidebar"] {{
-        background: #87ACD4;
-        border-right: 1px solid rgba(255,255,255,.12);
-    }}
-    [data-testid="stSidebar"] * {{
-        color: #FFFFFF;
-    }}
-    [data-testid="stSidebar"] .stCaption,
-    [data-testid="stSidebar"] small {{
-        color: #344054;
-    }}
-    [data-testid="stSidebar"] label,
-    [data-testid="stSidebar"] [data-testid="stWidgetLabel"] {{
-        color: #FFFFFF !important;
-    }}
-    [data-testid="stSidebar"] [data-baseweb="radio"] div {{
-        color: #FFFFFF !important;
-    }}
-    [data-testid="stSidebar"] [role="radiogroup"] {{
-        background: rgba(255,255,255,.72);
-        border: 1px solid rgba(23,35,60,.12);
-        border-radius: 10px;
-        padding: 3px;
-    }}
-    [data-testid="stSidebar"] [data-testid="stRadio"] {{
-        width: 100%;
-    }}
-    [data-testid="stSidebar"] [data-testid="stRadio"] label {{
-        margin: 0 2px;
-        padding: 5px 10px;
-        border-radius: 8px;
-    }}
-    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {{
-        background: #2F70C9;
-    }}
-    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) * {{
-        color: #FFFFFF !important;
-    }}
-    [data-testid="stSidebar"] [data-baseweb="select"] * {{
-        color: #FFFFFF;
-    }}
-    [data-testid="stSidebar"] [data-baseweb="select"] div {{
-        background: #587DA6;
-        border-color: rgba(255,255,255,.32);
-        color: #FFFFFF;
-    }}
-    [data-testid="stSidebar"] [data-testid="stCheckbox"] > label {{
-        background: rgba(255,255,255,.72);
-        border: 1px solid rgba(23,35,60,.10);
-    }}
-    [data-testid="stSidebar"] [data-testid="stCheckbox"] p {{
-        color: #FFFFFF;
-    }}
-    [data-testid="stSidebar"] [data-testid="stCheckbox"] > label {{
-        background: rgba(255,255,255,.10);
-        border: 1px solid rgba(255,255,255,.18);
-        border-radius: 10px;
-        padding: 7px 9px;
-        margin: 2px 0;
-    }}
-    [data-testid="stSidebar"] [data-testid="stCheckbox"] p {{
-        font-size: 13px;
-        font-weight: 600;
-    }}
-    [data-testid="stSidebar"] hr {{
-        border-color: rgba(255,255,255,.20);
-    }}
-    .main-shell {{
-        width: 100%;
-        max-width: 1180px;
-        margin: 14px auto;
-        background: #FFFFFF;
-        border-radius: 24px;
-        padding: 24px;
-        box-shadow: 0 16px 44px rgba(64,102,145,.14);
-    }}
-    .topbar {{
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 16px;
-        margin-bottom: 18px;
-    }}
-    .topbar h1 {{
-        margin: 0;
-        color: {COLORS["navy"]};
-        font-size: 21px;
-        letter-spacing: -0.35px;
-    }}
-    .topbar p {{
-        margin: 5px 0 0;
-        color: {COLORS["muted"]};
-        font-size: 12px;
-    }}
-    .brand {{
-        width: 42px;
-        height: 42px;
-        border-radius: 13px;
-        background: {COLORS["blue"]};
-        display: grid;
-        place-items: center;
-        color: white;
-        font-size: 20px;
-    }}
-    .card {{
-        background: #FFFFFF;
-        border: 1px solid {COLORS["border"]};
-        border-radius: 16px;
-        padding: 16px;
-        box-shadow: 0 7px 20px rgba(76,112,154,.055);
-        height: 100%;
-    }}
-    .card-title {{
-        color: {COLORS["text"]};
-        font-size: 13px;
-        font-weight: 700;
-        margin: 0 0 12px;
-    }}
-    .metric-grid {{
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
-    }}
-    .metric-box {{
-        min-width: 0;
-        background: {COLORS["soft"]};
-        border-radius: 12px;
-        padding: 12px 8px;
-        text-align: center;
-    }}
-    .metric-value {{
-        color: {COLORS["navy"]};
-        font-size: clamp(17px, 1.5vw, 22px);
-        font-weight: 700;
-        line-height: 1.2;
-        overflow-wrap: anywhere;
-    }}
-    .metric-label {{
-        color: {COLORS["muted"]};
-        font-size: 11px;
-        margin-top: 4px;
-    }}
-    .weather-card {{
-        min-height: 280px;
-        border-radius: 18px;
-        background: linear-gradient(145deg, #91B9E2, #69A0D6);
-        padding: 20px;
-        color: #FFFFFF;
-        box-sizing: border-box;
-    }}
-    .weather-card .value {{
-        margin-top: 58px;
-        font-size: clamp(42px, 5vw, 60px);
-        line-height: 1;
-        font-weight: 700;
-        letter-spacing: -2px;
-    }}
-    .weather-card .label {{
-        margin-top: 8px;
-        font-size: 14px;
-        color: #EFF6FF;
-    }}
-    .weather-card .subline {{
-        margin-top: 44px;
-        font-size: 12px;
-        color: #EFF6FF;
-    }}
-    @media (max-width: 900px) {{
-        .main-shell {{
-            padding: 16px;
-            border-radius: 18px;
-        }}
-        .topbar {{
-            align-items: center;
-        }}
-    }}
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
 
 @st.cache_data
 def load_forecast(model_name: str, frequency: str) -> pd.DataFrame:
@@ -341,22 +160,22 @@ def build_shared_timestamps(now: datetime, frequency: str, horizon: int) -> pd.D
 def target_unit(target: str) -> tuple[str, str]:
     """Ánh xạ tên cột dữ liệu sang đơn vị và nhãn dễ đọc trên giao diện."""
     if "temperature" in target or "dew_point" in target:
-        return "°C", "Temperature"
+        return "°C", TARGET_LABELS[target]
     if "humidity" in target:
-        return "%", "Humidity"
+        return "%", TARGET_LABELS[target]
     if "pressure" in target:
-        return "hPa", "Pressure"
+        return "hPa", TARGET_LABELS[target]
     if "cloud" in target:
-        return "%", "Cloud cover"
+        return "%", TARGET_LABELS[target]
     if "wind" in target:
-        return "km/h", "Wind"
+        return "km/h", TARGET_LABELS[target]
     if "rain" in target:
-        return "mm", "Rainfall"
+        return "mm", TARGET_LABELS[target]
     if "radiation" in target:
-        return "W/m²", "Solar radiation"
+        return "W/m²", TARGET_LABELS[target]
     if "precipitation" in target:
-        return "hours", "Precipitation hours"
-    return "", target.replace("_", " ").title()
+        return "giờ", TARGET_LABELS[target]
+    return "", TARGET_LABELS.get(target, target.replace("_", " "))
 
 
 def get_metric_row(model_name: str, frequency: str, target: str) -> pd.DataFrame:
@@ -380,74 +199,134 @@ def get_metric_row(model_name: str, frequency: str, target: str) -> pd.DataFrame
     return selected
 
 
+def build_chart_data(
+    forecast_frames: dict[str, pd.DataFrame],
+    target: str,
+    timestamps: pd.DatetimeIndex,
+    frequency: str,
+) -> pd.DataFrame:
+    """Căn chỉnh dự báo của các mô hình theo trục thời gian địa phương."""
+    time_format = "%d/%m" if frequency == "daily" else "%d/%m %H:%M"
+    chart_data: dict[str, object] = {
+        "Thời gian": [timestamp.strftime(time_format) for timestamp in timestamps]
+    }
+
+    for model_name, frame in forecast_frames.items():
+        indexed = (
+            frame.assign(timestamp=pd.to_datetime(frame["timestamp"], errors="coerce"))
+            .dropna(subset=["timestamp"])
+            .drop_duplicates("timestamp", keep="last")
+            .set_index("timestamp")[target]
+        )
+        chart_data[MODEL_LABELS[model_name]] = indexed.reindex(timestamps).to_numpy()
+
+    return pd.DataFrame(chart_data)
+
+
+def build_line_chart_option(
+    chart_data: pd.DataFrame,
+    model_names: list[str],
+    unit: str,
+    *,
+    show_symbols: bool,
+) -> dict[str, object]:
+    """Create a themed ECharts line chart from the aligned forecast data."""
+    return {
+        "tooltip": {"trigger": "axis", "axisPointer": {"type": "line"}},
+        "legend": {"top": 0, "type": "scroll"},
+        "dataset": {"source": chart_data},
+        "grid": {"left": 56, "right": 22, "top": 38, "bottom": 58},
+        "xAxis": {
+            "type": "category",
+            "name": "Thời gian (UTC+7)",
+            "nameLocation": "middle",
+            "nameGap": 34,
+            "axisLabel": {"hideOverlap": True},
+            "boundaryGap": False,
+        },
+        "yAxis": {
+            "type": "value",
+            "name": unit,
+            "scale": True,
+            "splitLine": {"lineStyle": {"color": "#E8EDF4"}},
+        },
+        "series": [
+            {
+                "type": "line",
+                "name": MODEL_LABELS[model_name],
+                "encode": {"x": "Thời gian", "y": MODEL_LABELS[model_name]},
+                "showSymbol": show_symbols,
+                "symbol": "circle",
+                "symbolSize": 6,
+                "lineStyle": {
+                    "width": 2,
+                    "color": MODEL_CONFIG[model_name]["color"],
+                },
+                "itemStyle": {"color": MODEL_CONFIG[model_name]["color"]},
+            }
+            for model_name in model_names
+        ],
+    }
+
+
 # Sidebar điều khiển tần suất, tập mô hình so sánh và biến thời tiết cần xem.
-# Checkbox mặc định chọn Baseline/LSTM; mô hình chưa có artifact sẽ bị loại khỏi
-# danh sách và được báo ngay bên cạnh tên mô hình.
+# Checkbox mặc định chọn Baseline/LSTM; mô hình thiếu artifact sẽ được báo rõ.
 with st.sidebar:
-    st.markdown(
-        """
-        <div style="display:flex;align-items:center;gap:10px;margin:2px 0 20px;">
-            <div style="width:40px;height:40px;border-radius:12px;background:#2F70C9;
-                        display:grid;place-items:center;font-size:19px;">DT</div>
-            <div>
-                <div style="font-size:15px;font-weight:700;">DT14 Weather</div>
-                <div style="font-size:11px;opacity:.78;">Forecast Dashboard</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.markdown("## DT14")
+    st.caption("Dự báo thời tiết")
+    st.space("small")
 
-    st.markdown("**TIME RESOLUTION**")
-    frequency_label = st.radio(
-        "Time resolution",
-        options=["Daily", "Hourly"],
-        index=0,
-        horizontal=True,
+    frequency_label = st.segmented_control(
+        "Tần suất dự báo",
+        options=["Hằng ngày", "Theo giờ"],
+        default="Hằng ngày",
+        required=True,
         key="time_resolution",
-        label_visibility="collapsed",
+        width="stretch",
     )
-    frequency = str(frequency_label).lower() if frequency_label else "daily"
+    frequency = "daily" if frequency_label == "Hằng ngày" else "hourly"
 
-    st.markdown("<hr>", unsafe_allow_html=True)
-    st.markdown("**MODEL COMPARISON**")
+    st.markdown("#### So sánh mô hình")
     selected_models = []
     for model_name in ("Baseline", "LSTM", "GRU", "Conv1D"):
         model_key = f"model_v2_{model_name}"
-        if model_key not in st.session_state:
-            st.session_state[model_key] = model_name in ("Baseline", "LSTM")
         checked = st.checkbox(
-            model_name,
-            value=st.session_state[model_key],
+            MODEL_LABELS[model_name],
+            value=model_name in ("Baseline", "LSTM"),
             key=model_key,
         )
         if checked:
             if model_is_available(model_name, frequency):
                 selected_models.append(model_name)
             else:
-                st.caption(f"{model_name}: unavailable")
+                st.caption(
+                    f"{MODEL_LABELS[model_name]} chưa có dữ liệu cho chế độ này."
+                )
 
     if not selected_models:
-        st.warning("Select at least one available model.")
+        st.warning("Hãy chọn ít nhất một mô hình có dữ liệu.")
 
-    st.markdown("<hr>", unsafe_allow_html=True)
-    st.markdown("**WEATHER VARIABLE**")
     target_options = DAILY_TARGETS if frequency == "daily" else HOURLY_TARGETS
+    if st.session_state.get("weather_variable") not in target_options:
+        st.session_state["weather_variable"] = target_options[0]
     target = st.selectbox(
-        "Weather variable",
+        "Yếu tố thời tiết",
         target_options,
-        label_visibility="collapsed",
+        key="weather_variable",
+        format_func=lambda target_name: TARGET_LABELS[target_name],
     )
+
+    st.space("large")
+    st.caption("Buôn Ma Thuột · Việt Nam · UTC+7")
+    st.caption(f"Nguồn dữ liệu: ERA5 {frequency_label.lower()}")
 
 
 @st.fragment(run_every=timedelta(seconds=30))
 def render_dashboard(frequency: str, target: str, selected_models: list[str]) -> None:
-    """Vẽ thẻ thời tiết, dự báo ngắn hạn, metrics và toàn bộ forecast."""
+    """Render the current summary, model scores, and forecast horizons."""
     now = datetime.now(VIETNAM_TZ)
     current_text = format_vietnam(now)
 
-    # Bỏ mô hình thiếu file forecast hoặc không dự báo biến đang chọn, tránh lỗi
-    # khi tạo biểu đồ với các artifact chưa hoàn thiện.
     forecast_frames = {}
     unavailable = []
     for model_name in selected_models:
@@ -457,17 +336,16 @@ def render_dashboard(frequency: str, target: str, selected_models: list[str]) ->
             continue
         forecast_frames[model_name] = frame
 
-    # Ưu tiên trục timestamp lấy từ forecast đã lưu để các mô hình được căn chỉnh.
-    # Chỉ dựng trục theo thời gian hiện tại khi không có forecast nào khả dụng.
+    # Use one model's timestamps as the shared axis; chart data is reindexed
+    # against it so models with a missing timestamp do not shift out of alignment.
     first_available = next(iter(forecast_frames.values()), pd.DataFrame())
     if first_available.empty:
         horizon = 31 if frequency == "daily" else 744
         timestamps = build_shared_timestamps(now, frequency, horizon)
     else:
-        horizon = len(first_available)
         timestamps = pd.DatetimeIndex(
             pd.to_datetime(first_available["timestamp"], errors="coerce")
-        )
+        ).dropna()
 
     if frequency == "hourly":
         card_timestamp = now.replace(minute=0, second=0, microsecond=0)
@@ -475,15 +353,19 @@ def render_dashboard(frequency: str, target: str, selected_models: list[str]) ->
         card_timestamp = now.replace(hour=0, minute=0, second=0, microsecond=0)
     next_timestamps = timestamps[timestamps > card_timestamp]
     next_forecast_text = (
-        format_vietnam(next_timestamps[0].to_pydatetime())
+        next_timestamps[0].strftime("%d/%m %Hh")
         if len(next_timestamps)
-        else "N/A"
+        else "Chưa có"
     )
 
-    # Quan trắc mới nhất ở đây là dòng cuối trong CSV ERA5 cục bộ.
     latest_weather, _ = load_latest_weather(frequency)
     latest_row = latest_weather.iloc[-1]
     latest_timestamp = latest_row["timestamp_local"]
+    latest_source_text = (
+        latest_timestamp.strftime("%d/%m %Hh")
+        if pd.notna(latest_timestamp)
+        else "Chưa có"
+    )
 
     unit, weather_label = target_unit(target)
     current_values = {}
@@ -492,188 +374,159 @@ def render_dashboard(frequency: str, target: str, selected_models: list[str]) ->
         if not matching_values.empty:
             current_values[model_name] = float(matching_values.iloc[0])
 
-    # Chọn LSTM làm giá trị chính nếu có; nếu không thì dùng Baseline rồi đến
-    # mô hình đầu tiên khả dụng. Thẻ này chỉ hiển thị giá trị tại thời điểm hiện
-    # tại, không phải phép tính trung bình giữa các mô hình.
-    primary_value = current_values.get(
-        "LSTM",
-        current_values.get(
-            "Baseline",
-            next(iter(current_values.values()), float("nan")),
+    primary_model = next(
+        (
+            model_name
+            for model_name in ("LSTM", "Baseline", *forecast_frames.keys())
+            if model_name in current_values
         ),
+        None,
     )
-
-    st.markdown('<div class="main-shell">', unsafe_allow_html=True)
-    st.markdown(
-        f"""
-        <div class="topbar">
-            <div>
-                <h1>Buon Ma Thuot Weather Overview</h1>
-                <p>{frequency.title()} forecast • Reference: {current_text} (UTC+7)</p>
-            </div>
-            <div class="brand" title="UTC+7">&#9728;</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    primary_value = (
+        current_values[primary_model] if primary_model else float("nan")
     )
+    display_value = "Chưa có" if pd.isna(primary_value) else f"{primary_value:.1f}{unit}"
 
-    left, right = st.columns([0.29, 0.71], gap="medium")
+    title_col, source_col, timezone_col = st.columns(
+        [6, 1.35, 0.8],
+        vertical_alignment="center",
+    )
+    with title_col:
+        st.title("Dự báo thời tiết Buôn Ma Thuột")
+        st.caption(
+            f"Dự báo {frequency_label.lower()} · Cập nhật: {current_text} (UTC+7)"
+        )
+    with source_col:
+        st.badge(f"ERA5 {frequency_label.lower()}", color="blue")
+    with timezone_col:
+        st.badge("UTC+7", color="gray")
 
-    with left:
-        # Thẻ tổng quan hiển thị dự báo cho mốc hiện tại và dữ liệu nguồn gần nhất.
-        display_value = "N/A" if pd.isna(primary_value) else f"{primary_value:.1f}{unit}"
-        st.markdown(
-            f"""
-            <div class="weather-card">
-                <div style="display:flex;justify-content:space-between;font-size:11px;">
-                    <span>ERA5 {frequency.title()}</span>
-                    <span>UTC+7</span>
-                </div>
-                <div class="value">{display_value}</div>
-                <div class="label">{weather_label}</div>
-                <div class="subline">
-                    Next forecast: {next_forecast_text}<br>
-                    Last source data: {format_vietnam(latest_timestamp.to_pydatetime())}
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
+    with st.container(border=True):
+        summary_columns = st.columns([1.2, 1, 1, 1], gap="medium")
+        summary_columns[0].metric(
+            f"{weather_label} hiện tại",
+            display_value,
+            help=f"Giá trị hiện tại từ {MODEL_LABELS[primary_model]}."
+            if primary_model
+            else "Không có giá trị hiện tại từ các mô hình đã chọn.",
+        )
+        summary_columns[1].metric("Dự báo tiếp theo", next_forecast_text)
+        summary_columns[2].metric("Quan trắc gần nhất", latest_source_text)
+        summary_columns[3].metric(
+            "Mô hình chính",
+            MODEL_LABELS[primary_model] if primary_model else "Chưa có",
         )
 
-    with right:
-        with st.container(border=True):
-            st.markdown('<p class="card-title">Upcoming Forecast</p>', unsafe_allow_html=True)
-
-            # Hiển thị 7 ngày hoặc 8 giờ sắp tới, không lấy cố định từ đầu tháng.
-            upcoming_count = 7 if frequency == "daily" else 8
-            upcoming_start = (
-                card_timestamp + timedelta(hours=1)
-                if frequency == "hourly"
-                else card_timestamp
+    upcoming_count = 7 if frequency == "daily" else 8
+    upcoming_start = (
+        card_timestamp + timedelta(hours=1)
+        if frequency == "hourly"
+        else card_timestamp
+    )
+    upcoming_timestamps = timestamps[timestamps >= upcoming_start][:upcoming_count]
+    upcoming_caption = (
+        f"{weather_label} {unit} · {upcoming_count} "
+        f"{'ngày' if frequency == 'daily' else 'giờ'} tới"
+    )
+    with st.card("Dự báo sắp tới", caption=upcoming_caption):
+        if forecast_frames and len(upcoming_timestamps):
+            upcoming_data = build_chart_data(
+                forecast_frames,
+                target,
+                upcoming_timestamps,
+                frequency,
             )
-            upcoming_timestamps = timestamps[timestamps >= upcoming_start][
-                :upcoming_count
-            ]
-            upcoming_fig = go.Figure()
-            for model_name, frame in forecast_frames.items():
-                upcoming_frame = frame[frame["timestamp"].isin(upcoming_timestamps)]
-                upcoming_fig.add_trace(
-                    go.Scatter(
-                        x=upcoming_frame["timestamp"],
-                        y=upcoming_frame[target],
-                        mode="lines+markers",
-                        name=model_name,
-                        line={"color": MODEL_CONFIG[model_name]["color"], "width": 3},
-                        marker={"size": 7},
-                        hovertemplate=f"{model_name}<br>%{{x|%d/%m/%Y %H:%M}}<br>%{{y:.2f}} {unit}<extra></extra>",
-                    )
-                )
-
-            upcoming_fig.update_layout(
+            st.echarts_chart(
+                build_line_chart_option(
+                    upcoming_data,
+                    list(forecast_frames),
+                    unit,
+                    show_symbols=True,
+                ),
                 height=280,
-                margin={"l": 48, "r": 20, "t": 12, "b": 48},
-                paper_bgcolor="white",
-                plot_bgcolor="white",
-                font={"family": "Inter", "color": COLORS["text"]},
-                legend={"orientation": "h", "y": 1.02, "x": 1, "xanchor": "right"},
-                hovermode="x unified",
-                xaxis={
-                    "title": "Time (UTC+7)",
-                    "gridcolor": "#EDF2F7",
-                    "tickformat": "%d/%m %H:%M" if frequency == "hourly" else "%d/%m",
-                },
-                yaxis={
-                    "title": unit,
-                    "gridcolor": "#EDF2F7",
-                    "zeroline": False,
-                },
+                alt=(
+                    f"Dự báo {weather_label.lower()} tại Buôn Ma Thuột trong "
+                    f"{upcoming_count} {'ngày' if frequency == 'daily' else 'giờ'} "
+                    "theo các mô hình đã chọn"
+                ),
             )
-            st.plotly_chart(upcoming_fig, use_container_width=True)
+        else:
+            st.info("Không có dữ liệu dự báo cho chế độ và mô hình đã chọn.")
 
-    st.markdown('<div style="height:14px"></div>', unsafe_allow_html=True)
-
-    if forecast_frames:
-        metric_columns = st.columns(len(forecast_frames), gap="medium")
-    else:
-        metric_columns = []
-
-    for column, (model_name, _) in zip(metric_columns, forecast_frames.items()):
-        # MAE/RMSE càng thấp càng tốt; R² càng gần 1 càng tốt. Nếu artifact
-        # chưa có hàng phù hợp thì hiển thị N/A thay vì tự suy đoán giá trị.
-        row = get_metric_row(model_name, frequency, target)
-        with column:
-            with st.container(border=True):
-                st.markdown(
-                    f'<p class="card-title">{model_name} Model Metrics</p>',
-                    unsafe_allow_html=True,
+    st.subheader("Hiệu suất mô hình")
+    st.caption("MAE và RMSE càng thấp càng tốt; R² càng gần 1 càng tốt.")
+    model_names = list(forecast_frames)
+    for start in range(0, len(model_names), 2):
+        columns = st.columns(2, gap="medium")
+        for column, model_name in zip(columns, model_names[start : start + 2]):
+            row = get_metric_row(model_name, frequency, target)
+            if row.empty:
+                metric_values = ("Chưa có", "Chưa có", "Chưa có")
+            else:
+                metric_values = (
+                    f'{float(row.iloc[0]["MAE"]):.2f}',
+                    f'{float(row.iloc[0]["RMSE"]):.2f}',
+                    f'{float(row.iloc[0]["R2"]):.3f}',
                 )
-                if row.empty:
-                    metric_values = ("N/A", "N/A", "N/A")
-                else:
-                    metric_values = (
-                        f'{float(row.iloc[0]["MAE"]):.2f}',
-                        f'{float(row.iloc[0]["RMSE"]):.2f}',
-                        f'{float(row.iloc[0]["R2"]):.3f}',
-                    )
-                st.markdown(
-                    f"""
-                    <div class="metric-grid">
-                        <div class="metric-box"><div class="metric-value">{metric_values[0]}</div><div class="metric-label">MAE</div></div>
-                        <div class="metric-box"><div class="metric-value">{metric_values[1]}</div><div class="metric-label">RMSE</div></div>
-                        <div class="metric-box"><div class="metric-value">{metric_values[2]}</div><div class="metric-label">R²</div></div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
+            card_title = (
+                "Hiệu suất mô hình cơ sở"
+                if model_name == "Baseline"
+                else f"Hiệu suất mô hình {model_name}"
+            )
+            with column.card(
+                card_title,
+                caption="Kết quả trên tập kiểm tra",
+            ):
+                metric_columns = st.columns(3, gap="small")
+                metric_columns[0].metric(
+                    "MAE",
+                    metric_values[0],
+                    help="Sai số tuyệt đối trung bình; càng thấp càng tốt.",
+                )
+                metric_columns[1].metric(
+                    "RMSE",
+                    metric_values[1],
+                    help="Căn bậc hai sai số bình phương trung bình; càng thấp càng tốt.",
+                )
+                metric_columns[2].metric(
+                    "R²",
+                    metric_values[2],
+                    help="Hệ số xác định; càng gần 1 càng tốt.",
                 )
 
     if unavailable:
-        st.info("Unavailable models: " + ", ".join(unavailable))
-
-    st.markdown('<div style="height:14px"></div>', unsafe_allow_html=True)
-    with st.container(border=True):
-        st.markdown(
-            '<p class="card-title">Full Multi-step Forecast • Baseline, LSTM, GRU & Conv1D</p>'
-            if len(forecast_frames) == 4
-            else '<p class="card-title">Full Multi-step Forecast • Selected Models</p>',
-            unsafe_allow_html=True,
+        st.info(
+            "Mô hình chưa có dữ liệu: "
+            + ", ".join(MODEL_LABELS[name] for name in unavailable)
         )
 
-        # Biểu đồ cuối dùng toàn bộ horizon đã xuất: 31 mốc daily hoặc 744 mốc
-        # hourly; mỗi đường là một mô hình đang được chọn.
-        full_fig = go.Figure()
-        for model_name, frame in forecast_frames.items():
-            full_fig.add_trace(
-                go.Scatter(
-                    x=timestamps[:len(frame)],
-                    y=frame[target],
-                    mode="lines",
-                    name=model_name,
-                    line={"color": MODEL_CONFIG[model_name]["color"], "width": 2},
-                    hovertemplate=f"{model_name}<br>%{{x|%d/%m/%Y %H:%M}}<br>%{{y:.2f}} {unit}<extra></extra>",
-                )
+    full_caption = (
+        f"{weather_label} {unit} · toàn bộ mốc dự báo "
+        f"· {frequency_label.lower()}"
+    )
+    with st.card("Toàn bộ dự báo", caption=full_caption):
+        if forecast_frames and len(timestamps):
+            full_data = build_chart_data(
+                forecast_frames,
+                target,
+                timestamps,
+                frequency,
             )
-
-        full_fig.update_layout(
-            height=310,
-            margin={"l": 48, "r": 20, "t": 12, "b": 48},
-            paper_bgcolor="white",
-            plot_bgcolor="white",
-            font={"family": "Inter", "color": COLORS["text"]},
-            legend={"orientation": "h", "y": 1.02, "x": 1, "xanchor": "right"},
-            hovermode="x unified",
-            xaxis={
-                "title": "Time (UTC+7)",
-                "gridcolor": "#EDF2F7",
-                "tickformat": "%d/%m %H:%M" if frequency == "hourly" else "%d/%m",
-            },
-            yaxis={
-                "title": unit,
-                "gridcolor": "#EDF2F7",
-                "zeroline": False,
-            },
-        )
-        st.plotly_chart(full_fig, use_container_width=True)
-    st.markdown("</div>", unsafe_allow_html=True)
+            st.echarts_chart(
+                build_line_chart_option(
+                    full_data,
+                    list(forecast_frames),
+                    unit,
+                    show_symbols=False,
+                ),
+                height=320,
+                alt=(
+                    f"Toàn bộ dự báo {weather_label.lower()} tại Buôn Ma Thuột "
+                    "theo các mô hình đã chọn"
+                ),
+            )
+        else:
+            st.info("Chọn ít nhất một mô hình có dữ liệu để hiển thị dự báo.")
 
 
 render_dashboard(frequency, target, selected_models)
